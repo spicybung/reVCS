@@ -1,0 +1,32 @@
+* text=auto eol=lf
+
+*.cpp text eol=lf
+*.h text eol=lf
+*.inc text eol=lf
+*.hlsl text eol=lf
+*.hlsli text eol=lf
+*.glsl text eol=lf
+*.cmake text eol=lf
+*.json text eol=lf
+*.rc text eol=lf
+*.sh text eol=lf
+*.txt text eol=lf
+*.md text eol=lf
+*.in text eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.ico binary
+*.png binary
+*.jpg binary
+*.z binary
+*.xtx binary
+*.mdl binary
+*.chk binary
+*.dtz binary
+*.img binary
+*.exe binary
+*.dll binary
+*.lib binary
+*.cso binary
