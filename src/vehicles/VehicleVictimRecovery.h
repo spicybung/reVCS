@@ -1,0 +1,298 @@
+// # spicybung 2025-2027
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+#include "src/control/PoliceLoadout.h"
+
+#include "src/animation/VehicleCarjackAnimation.h"
+#include "src/audio/CharacterAudio.h"
+#include "src/peds/ServicePopulation.h"
+#include "src/peds/PedMotion.h"
+#include "CarjackRecovery.h"
+#include "src/weapons/WeaponAttachment.h"
+#include "src/weapons/DeathGround.h"
+
+inline int32_t PromoteCarjackDriver(CGame& runtime,size_t slot,
+    const CTrafficActor& actor,const std::array<float,3>& position) {
+    if(!runtime.missionEnvironment||slot>=runtime.vehicles.size()||
+        !std::all_of(position.begin(),position.end(),[](float value){return std::isfinite(value);}))return -1;
+    auto& world=*runtime.missionEnvironment;
+    auto& vehicle=runtime.vehicles[slot];
+    if(!vehicle.hasDriver||vehicle.health<=0||vehicle.coopControlled)return -1;
+    if(vehicle.scriptHandle>=0) {
+        const auto found=world.missionVehicles.find(vehicle.scriptHandle);
+        if(found==world.missionVehicles.end()||found->second.deleted||!found->second.alive||
+            found->second.spawnedSlot!=int32_t(slot)||
+            found->second.model!=int32_t(vehicle.nativeDefinition.modelId))return -1;
+        if(found->second.driver>=0) {
+            const auto driver=world.missionCharacters.find(found->second.driver);
+            return driver!=world.missionCharacters.end()&&driver->second.vehicle==vehicle.scriptHandle&&
+                driver->second.passengerSeat<0&&!driver->second.attached&&!driver->second.removeFromWorld?
+                driver->first:-1;
+        }
+    }
+    if(world.missionCharacters.size()>=128||world.nextMissionCharacterHandle<1)return -1;
+    int32_t handle=std::max(1,world.nextMissionCharacterHandle);
+    while(handle<INT32_MAX&&world.missionCharacters.count(handle))++handle;
+    if(handle==INT32_MAX)return -1;
+    const auto model=VehicleDriverModel(runtime,vehicle,uint32_t(slot));
+    if(model>=runtime.pedestrianModelStats.size()||!runtime.pedestrianModelStats[model].valid)return -1;
+    if(vehicle.scriptHandle<0) {
+        if(world.nextMissionVehicleHandle<1||world.nextMissionVehicleHandle==INT32_MAX||
+            world.missionVehicles.count(world.nextMissionVehicleHandle))return -1;
+        CScriptWorld::VehicleScriptState state;
+        state.model=int32_t(vehicle.nativeDefinition.modelId);state.spawnedSlot=int32_t(slot);
+        state.x=actor.position.x;state.y=actor.position.y;state.z=actor.position.z;
+        state.heading=actor.yaw-90;state.health=vehicle.health;state.alive=vehicle.health>0;
+        state.speed=vehicle.speed;state.ambientOrigin=true;state.persistent=false;
+        state.primaryColor=vehicle.primaryColor;state.secondaryColor=vehicle.secondaryColor;
+        state.colorSet=vehicle.colorSet;state.scriptColorSet=vehicle.scriptColorSet;
+        vehicle.scriptHandle=world.nextMissionVehicleHandle++;
+        world.missionVehicles.emplace(vehicle.scriptHandle,state);
+    }
+    CScriptWorld::Character character;
+    character.pedStats=runtime.pedestrianModelStats[model];
+    character.model=int32_t(character.pedStats.modelId);character.type=character.pedStats.pedType;
+    character.pedStat=character.pedStats.statIndex;character.animationGroup=character.pedStats.animationGroup;
+    InitializeVcsPoliceLoadout(character,runtime.weapons);
+    character.x=position[0];character.y=position[1];character.z=position[2];
+    character.heading=actor.yaw-90;character.vehicle=vehicle.scriptHandle;
+    character.persistent=false;character.creationSource=1;
+    character.nativePedRandomSeed=uint8_t(world.nextNativeRandom());
+    character.nativePedRandomSeedInitialized=true;
+    character.walletMoney=InitialVcsWallet(world.nativeRandomState);
+    character.walletInitialized=true;
+    character.speechProfile=world.nativePedSpeechProfile?world.nativePedSpeechProfile(character.model):-1;
+    character.speechIdentity=vehicle.ambientDriverSpeechIdentity&&vehicle.ambientDriverSpeechModel==model?
+        vehicle.ambientDriverSpeechIdentity:NewCharacterSpeechIdentity();
+    vehicle.ambientDriverSpeechIdentity=0;
+    vehicle.ambientDriverSpeechModel=SIZE_MAX;
+    const auto threats=world.pedTypeThreats.find(character.type);
+    if(threats!=world.pedTypeThreats.end())character.fearFlags=threats->second;
+    world.missionCharacters.emplace(handle,std::move(character));
+    world.nextMissionCharacterHandle=handle+1;
+    world.missionVehicles.at(vehicle.scriptHandle).driver=handle;
+    vehicle.missionDriver=true;
+    return handle;
+}
+
+inline bool BeginVcsCarjackedPlayerGetUp(CGame& runtime,size_t slot,
+    bool right,const std::array<float,3>& door,CVector& player) {
+    if(!runtime.missionEnvironment||slot>=runtime.vehicles.size()||
+        runtime.occupiedVehicle!=int32_t(slot)||runtime.playerVehicleSeat>=0||runtime.health<=0)return false;
+    const auto& vehicle=runtime.vehicles[slot];auto& world=*runtime.missionEnvironment;
+    if(vehicle.nativeDefinition.nativeType!=0||!world.animationDuration||!world.animationAssociationFlags)return false;
+    CVcsPedFallState recovery;
+    float elapsed=std::numeric_limits<float>::infinity();
+    bool quick=false;
+    for(const auto& entry:world.characterVehicleTasks) {
+        const auto& task=entry.second;
+        if(task.vehicle!=vehicle.scriptHandle||!task.hijacking||!task.animating)continue;
+        quick=task.quickJack;
+        elapsed=std::max(0.0f,float(world.gameMilliseconds-task.startedAt)*.001f-
+            task.phaseSeconds[0]-task.phaseSeconds[1]-task.phaseSeconds[2]);break;
+    }
+    if(!PrepareCarjackedRecovery(world,vehicle.scriptHandle,
+        vehicle.nativeDefinition.lowVehicle(),right,vehicle.nativeDefinition.vcsModelLayout,elapsed,recovery,quick))return false;
+    const auto car=world.missionVehicles.find(vehicle.scriptHandle);
+    if(car==world.missionVehicles.end()) return false;
+    runtime.playerJetSkiFall=recovery;runtime.playerJetSkiFallActive=true;
+    auto& pose=runtime.vehicleExitPose;pose={};pose.active=true;
+    pose.animation=recovery.animation();pose.elapsed=recovery.time;pose.group=0;
+    pose.sourceVehicle=int32_t(slot);pose.duration=recovery.duration();
+    player=GroundedCarjackLanding(vehicle,world,car->second.heading+90,car->second.z,door,right,quick);
+    runtime.playerPosition=player;
+    runtime.occupiedVehicle=-1;runtime.playerVehicleSeat=-1;
+    runtime.grounded=false;runtime.verticalSpeed=0;runtime.jumpHorizontalValid=false;
+    world.x=player.x;world.y=player.y;world.z=player.z;
+    world.inVehicle=false;world.occupiedMissionVehicle=-1;world.playerPassengerSeat=-1;
+    world.playerVehicleTransition=false;world.playerExitVehicleRequested=false;world.playerWarped=false;
+    return true;
+}
+
+inline bool RemoveScriptCarjackDriver(CGame& runtime,
+    const std::vector<CTrafficActor>& actors,int32_t vehicleHandle,
+    const std::array<float,3>& door,CVector& player,float& playerHeading) {
+    if(!runtime.missionEnvironment||
+        !std::all_of(door.begin(),door.end(),[](float value){return std::isfinite(value);}))return false;
+    auto& world=*runtime.missionEnvironment;
+    const auto car=world.missionVehicles.find(vehicleHandle);
+    if(car==world.missionVehicles.end()||car->second.deleted||car->second.spawnedSlot<0)return false;
+    const size_t slot=size_t(car->second.spawnedSlot);
+    if(slot>=runtime.vehicles.size()||slot>=actors.size())return false;
+    auto& vehicle=runtime.vehicles[slot];
+    const auto& actor=actors[slot];
+    const auto& definition=vehicle.nativeDefinition;
+    if(vehicle.scriptHandle!=vehicleHandle||vehicle.coopControlled)return false;
+    const bool motorcycle=definition.motorcycle();
+    if(definition.nativeType!=0&&!motorcycle)return false;
+    const CScriptWorld::CharacterVehicleTask* task=nullptr;
+    for(const auto& entry:world.characterVehicleTasks)
+        if(entry.second.vehicle==vehicleHandle&&!entry.second.exiting&&entry.second.hijacking&&
+            entry.second.animating&&!entry.second.driverRemoved) {task=&entry.second;break;}
+    if(!task)return false;
+    const float elapsed=std::max(0.0f,float(world.gameMilliseconds-task->startedAt)*.001f-
+        task->phaseSeconds[0]-task->phaseSeconds[1]-task->phaseSeconds[2]);
+    if(motorcycle&&(!std::isfinite(definition.carjackVictimHitSeconds)||
+        definition.carjackVictimHitSeconds<=0||elapsed<definition.carjackVictimHitSeconds))return false;
+    const bool playerVictim=runtime.occupiedVehicle==int32_t(slot)&&runtime.playerVehicleSeat<0&&
+        world.inVehicle&&world.occupiedMissionVehicle==vehicleHandle&&world.playerPassengerSeat<0;
+    if(playerVictim&&(world.playerCantBeDraggedOut||!world.control))return false;
+    auto character=world.missionCharacters.find(car->second.driver);
+    if(!playerVictim&&character==world.missionCharacters.end()&&vehicle.hasDriver&&!vehicle.missionDriver) {
+        const int32_t promoted=PromoteCarjackDriver(runtime,slot,actor,door);
+        character=world.missionCharacters.find(promoted);
+    }
+    if(!playerVictim&&character==world.missionCharacters.end())return !vehicle.hasDriver;
+    if(!playerVictim&&(character->second.cannotBeDraggedOut||character->second.cantBeDraggedOut))return false;
+    const bool alive=playerVictim?runtime.health>0:character->second.alive&&character->second.health>0;
+    uint8_t seed=uint8_t(runtime.combatRandom);
+    if(!playerVictim) {
+        auto& ped=character->second;
+        if(!ped.nativePedRandomSeedInitialized) {
+            ped.nativePedRandomSeed=uint8_t(world.nextNativeRandom());
+            ped.nativePedRandomSeedInitialized=true;
+        }
+        seed=ped.nativePedRandomSeed;
+    }
+    CVcsPedFallState recovery;
+    if(alive) {
+        if(motorcycle) {
+            constexpr float radians=.01745329251994329577f;
+            const float cosine=std::cos(actor.yaw*radians),sine=std::sin(actor.yaw*radians);
+            const std::array<float,3> velocity{cosine*vehicle.speed-sine*vehicle.lateralSpeed,
+                sine*vehicle.speed+cosine*vehicle.lateralSpeed,vehicle.verticalSpeed};
+            if(!CarjackBikeFall(world,seed,velocity,vehicleHandle,
+                elapsed-definition.carjackVictimHitSeconds,recovery))return false;
+        } else if(!PrepareCarjackedRecovery(world,vehicleHandle,definition.lowVehicle(),
+            task->rightHandSide,definition.vcsModelLayout,elapsed,recovery,task->quickJack))return false;
+    }
+    const auto landing=GroundedCarjackLanding(vehicle,world,actor.yaw,actor.position.z,
+        door,task->rightHandSide,task->quickJack);
+    if(playerVictim) {
+        if(alive) {
+            runtime.playerJetSkiFall=recovery;runtime.playerJetSkiFallActive=true;
+            auto& pose=runtime.vehicleExitPose;
+            pose={};pose.active=true;pose.animation=recovery.animation();pose.group=0;
+            pose.sourceVehicle=int32_t(slot);pose.elapsed=recovery.time;pose.duration=recovery.duration();
+            pose.velocity=recovery.velocity;
+        }
+        player=landing;playerHeading=actor.yaw;
+        runtime.playerPosition=player;runtime.occupiedVehicle=-1;runtime.playerVehicleSeat=-1;
+        runtime.grounded=recovery.grounded;runtime.verticalSpeed=recovery.velocity[2];
+        runtime.jumpHorizontalValid=false;
+        world.x=player.x;world.y=player.y;world.z=player.z;world.heading=actor.yaw-90;
+        world.inVehicle=false;world.occupiedMissionVehicle=-1;world.playerPassengerSeat=-1;
+        world.playerVehicleTransition=false;world.playerExitVehicleRequested=false;world.playerWarped=false;
+    } else {
+        auto& ped=character->second;
+        ped.vehicle=-1;ped.passengerSeat=-1;ped.passengerSideCarjack=false;
+        ped.attached=false;ped.attachment={};
+        ped.x=landing.x;ped.y=landing.y;ped.z=landing.z;ped.heading=actor.yaw-90;
+        ped.animationId=-1;ped.walkingToTarget=false;ped.movementSpeed=0;
+        ped.seekRoute.clear();ped.seekRouteCursor=0;
+        world.characterVehicleTasks.erase(character->first);
+        world.scriptedCharacterAnimations.erase(character->first);
+        world.characterWanderTasks.erase(character->first);world.characterTargets.erase(character->first);
+        world.pedAnimationRequests.erase(character->first);world.pedWaitStateMilliseconds.erase(character->first);
+        world.waitAnimations.erase(character->first);
+        ClearCrouch(ped.crouch,world.gameMilliseconds);
+        if(alive) {
+            auto& combat=runtime.missionCombat[character->first];
+            combat.contact.clear();combat.melee={};combat.crouchPose={};
+            combat.verticalSpeed=recovery.velocity[2];combat.grounded=recovery.grounded;
+            combat.gravityPositionValid=false;combat.airborneTime=combat.landingTime=0;
+            world.vcsPedFalls[character->first]=recovery;
+        }
+    }
+    car->second.driver=-1;
+    vehicle.hasDriver=false;vehicle.missionDriver=false;vehicle.displacedDriverTime=0;
+    vehicle.parked=true;vehicle.speed=0;
+    return true;
+}
+
+inline bool SampleVcsCarjackedContinuation(CPedAnimations& animation,
+    const CModelFile& model,const CGame& runtime,
+    const std::vector<CTrafficActor>& actors,const CVcsPedFallState& state,
+    const CVector& position,float heading,float now,CAnimationBlendState& blend,
+    std::vector<CModelPoint>& points,std::string& error,bool skinGeometry=true) {
+    if(!CarjackedAnimation(state,runtime.crime.vcs))return false;
+    // # A released driver can outlive the ambient car or its traffic slot.
+    const auto detachedPose=[&]() {
+        if(!animation.sampleRetailAnimationId(model,state.animation(),state.time,
+            points,error,0,&blend.boneFrames,ePedMotion::Idle,-1,1,
+            true,&blend.poseTransition,VcsPedFallPoseBlend(state,true),-1,now))return false;
+        // # The low pelvis of the get-up clip is relative to a standing ped. Keep its supporting shoulder, then feet, on the same road as the fall.
+        CDeathGround ground;
+        if(runtime.missionEnvironment&&runtime.missionEnvironment->objectWorld)
+            ground=FindPedGround(*runtime.missionEnvironment->objectWorld,model,position,heading,1.8f);
+        if(!ground.valid&&!model.previewPoints().empty()) {
+            const auto& bind=model.previewPoints();
+            const auto sole=std::min_element(bind.begin(),bind.end(),
+                [](const auto& a,const auto& b){return a.z<b.z;});
+            ground={0,0,sole->z,true};
+        }
+        if(!GroundPedPose(model,ground,points,&blend.boneFrames,
+            &blend.poseTransition,error,state.grounded))return false;
+        if(!skinGeometry)points.clear();
+        return true;
+    };
+    if(state.recovering||!runtime.missionEnvironment)return detachedPose();
+    const auto source=runtime.missionEnvironment->missionVehicles.find(state.sourceVehicle);
+    if(source==runtime.missionEnvironment->missionVehicles.end()||source->second.deleted||
+        source->second.spawnedSlot<0)return detachedPose();
+    const auto slot=size_t(source->second.spawnedSlot);
+    if(slot>=runtime.vehicles.size()||slot>=actors.size())return detachedPose();
+    const auto& vehicle=runtime.vehicles[slot];const auto& actor=actors[slot];
+    if(vehicle.scriptHandle!=state.sourceVehicle)return detachedPose();
+    const auto& definition=vehicle.nativeDefinition;
+    CVehicleCarjackSample sample;
+    sample.active=true;sample.rightHandSide=state.fallAnimation<=(60);
+    sample.quickJack=false;
+    sample.elapsed=state.time;sample.fraction=state.time/state.fallDuration;
+    sample.resolvedLanding=true;
+    sample.door={position.x,position.y,position.z};
+    const auto seat=VehicleOccupantFrame(definition,
+        {actor.position.x,actor.position.y,actor.position.z},actor.yaw,definition.previewMinimumZ,
+        vehicle.suspension,vehicle.bodyRoll-vehicle.roadRoll,vehicle.bodyPitch+vehicle.roadPitch,
+        0,actor.water,vehicle.craneCarried?&vehicle.craneFrame:nullptr);
+    std::array<float,3> anchor{};
+    if(!SampleVehicleCarjackVictim(animation,model,definition,sample,seat,now,
+        points,anchor,error,&blend.boneFrames,&blend.poseTransition,skinGeometry))return false;
+    OffsetVehiclePoseFrames(model,anchor,blend.boneFrames);
+    VehicleMatrix standing;
+    if(!StandingPedWorldFrame(model,position,heading,1.8f,standing))return false;
+    const float squaredScale=standing[0]*standing[0]+standing[1]*standing[1]+standing[2]*standing[2];
+    if(!std::isfinite(squaredScale)||squaredScale<=0)return false;
+    VehicleMatrix inverse{};inverse[15]=1;
+    for(size_t row=0;row<3;++row)for(size_t column=0;column<3;++column)
+        inverse[column*4+row]=standing[row*4+column]/squaredScale;
+    for(size_t row=0;row<3;++row)
+        inverse[12+row]=-(inverse[row]*standing[12]+inverse[4+row]*standing[13]+inverse[8+row]*standing[14]);
+    const auto orientation=ScriptObjectMatrix(0,0,0,0,0,90-PedModelForwardAngle(model));
+    const auto relative=VehicleMatrixProduct(inverse,VehicleMatrixProduct(seat,orientation));
+    const float yaw=(90-PedModelForwardAngle(model))*.01745329251994329577f;
+    const std::array<float,3> localAnchor{std::cos(yaw)*anchor[0]+std::sin(yaw)*anchor[1],
+        -std::sin(yaw)*anchor[0]+std::cos(yaw)*anchor[1],anchor[2]};
+    const auto normal=[&](float& x,float& y,float& z) {
+        const float a=relative[0]*x+relative[4]*y+relative[8]*z;
+        const float b=relative[1]*x+relative[5]*y+relative[9]*z;
+        const float c=relative[2]*x+relative[6]*y+relative[10]*z;
+        const float length=std::hypot(a,b,c);
+        if(length>0) {x=a/length;y=b/length;z=c/length;}
+    };
+    for(auto& point:points) {
+        const auto transformed=VehicleTransformPoint(relative,
+            {point.x+localAnchor[0],point.y+localAnchor[1],point.z+localAnchor[2]});
+        point.x=transformed[0];point.y=transformed[1];point.z=transformed[2];
+        normal(point.nx,point.ny,point.nz);
+        if(point.hasPs2Normal)normal(point.ps2Nx,point.ps2Ny,point.ps2Nz);
+    }
+    for(auto& frame:blend.boneFrames)frame=VehicleMatrixProduct(relative,frame);
+    const auto& bones=model.armatureBones();
+    if(blend.poseTransition.previousLocal.size()==bones.size())
+        for(size_t bone=0;bone<bones.size();++bone)if(bones[bone].parentIndex==UINT32_MAX)
+            blend.poseTransition.previousLocal[bone]=blend.boneFrames[bone];
+    return true;
+}
+

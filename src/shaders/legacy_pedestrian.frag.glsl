@@ -1,0 +1,86 @@
+#version 120
+/*
+# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+#       ▄▄▄      ▄▄▄▄          ▄▄▄     ▄   ▄▄▄      ▄   ▐▄▄   ▄            ▄▄▄      ▄▄▄▄  ▄▄▄           ▄▄▄
+#     ▄▒▀▀█▄▄▄   ▐███        ▄▀▀▀█▄▄   ▐▄■▀▀▀█▄▄  ▄▄▌   ▐█▀▀ ▓▄▄         ▄▀▀▀█▄▄    ▐███■▀▀██▄▄         ▀██▄▄
+#   ▄▄█▌  ▐█▀▀█ ▀▄██▄ ▄▄▄  ▄▄▌   ▐█▀▀  ██    ▀▀   █▓    ▓▓▌   ▀█▄▄     ▄▄▌   ▐█▀▀    ██▌   ▐██▌        ▄ ▐██▌
+#  ▐███  ▐▓▓█▀   ▀▓█▀▀▀▀   █▓    ▓▓▌  ▐█▓        ▀▀█▌  █▄█▌    ▐█▀▀    █▓    ▓▓▌     ▓█    ███       ▄▀▀▄███
+#  ▄  ▀██▄▄        ▓▓      ▐█▓   ▐▓█   ▐▐▓▌         ▀░▄▀▐██▌    ▓▓▌    ▐█▓   ▐▓█      ▓▓   ▐██▓     ▄▄▌  ▐██▓
+#  ▄▓▌  ▐██▓▌      ▐▓▓   ▄  ▀▀█▌  ▐▀▀   ░■██           ▄▄ ▓██▌  ▐▓█     ▀▀█▌  ▐▀█░▄▄▄ ▐▓▓   ▐██▓▌    █▓   ▐██▓▌
+#  ▓█▌  ▄████      ▐▐▓▌  ▐▌   ▀░▄▄▀      ▀▀▀▀       ▄█▀  ▐▓██▌  ▐▀█░▄▄▄   ▀░▄▄▀ ▀▀▀▀  ▐▐▓▌  ▐░█▓▓   ▐█▓   ▐░█▓▓
+# ▀█▄▄▄███▀       ░■█▓░▄▀                          █    ▓▓█░▌    ▀▀▀▀                ░■█▓   █░▀▀▓▄ ▀▀█▌   █░▀▀▓▄
+#  ▀▀▀░▀▀▀         ▀▀▀▀                             ▀▄▄▓▀▀░█                          ▀▀▀▀   ▀▀      ▀░▄▄▀ ▀▀
+#                                                     ▀▀▀▀
+# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+# Author: spicybung
+# From: 2025-2027
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+varying vec2 vNativeEnvironmentUV;
+uniform sampler2D tex0;
+uniform sampler2D tex1;
+uniform int uDualTextureUvSet;
+uniform int uDualTextureMode;
+uniform float uDualTextureStrength;
+uniform vec3 uDualTextureScale;
+uniform int uUseTexture;
+uniform int uRenderMode;
+uniform vec3 uFogColor;
+uniform int uPrelightMode;
+
+varying vec4 vColor;
+varying vec2 vTex0;
+varying vec2 vTex1;
+varying vec3 vLighting;
+varying vec3 vSpecular;
+varying float vFog;
+void main(){
+  vec4 texel = (uUseTexture != 0) ? texture2D(tex0, vTex0) : vec4(1.0);
+  if (uUseTexture != 0 && uDualTextureMode != 0) {
+    vec4 second = texture2D(tex1, (uDualTextureMode == 2 ? vNativeEnvironmentUV : (uDualTextureUvSet != 0 ? vTex1 : vTex0)) * uDualTextureScale.xy);
+    float amount = clamp(uDualTextureStrength, 0.0, 1.0);
+    if (uDualTextureMode == 1) texel.rgb *= mix(vec3(1.0), second.rgb, amount);
+    else if (uDualTextureMode == 2) texel.rgb += second.rgb * second.a * amount;
+    else if (uDualTextureMode == 3) texel.rgb = mix(texel.rgb, second.rgb, second.a * amount);
+  }
+  vec3 runtime = clamp(vLighting, 0.0, 1.18);
+  vec3 vertexColor = clamp(vColor.rgb, 0.0, 1.0);
+  vec3 lit = texel.rgb;
+  float outAlpha = texel.a * clamp(vColor.a, 0.0, 1.0);
+
+  if(uPrelightMode == 1){
+    lit = texel.rgb * vertexColor;
+  } else if(uPrelightMode == 2){
+    lit = texel.rgb;
+  } else if(uRenderMode == 0 || uRenderMode == 2){
+    vec3 authored = texel.rgb * vertexColor;
+    lit = authored * mix(vec3(1.0), runtime, 0.180) + vSpecular * mix(vec3(1.0), texel.rgb, 0.08) * texel.a;
+  } else {
+    lit = texel.rgb * vertexColor;
+  }
+
+  if (uPrelightMode == 0 && (uRenderMode == 0 || uRenderMode == 2)) {
+    float luminance = dot(lit, vec3(0.2126, 0.7152, 0.0722));
+    lit = mix(vec3(luminance), lit, 1.008);
+    vec3 excess = max(lit - vec3(1.0), vec3(0.0));
+    lit = lit / (vec3(1.0) + excess * 0.55);
+  }
+  if(uPrelightMode != 1){
+    lit = mix(uFogColor, clamp(lit, 0.0, 1.12), vFog);
+  }
+  gl_FragColor = vec4(clamp(lit, 0.0, 1.0), outAlpha);
+}

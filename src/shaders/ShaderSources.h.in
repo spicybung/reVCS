@@ -1,0 +1,107 @@
+/*
+# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+#       ▄▄▄      ▄▄▄▄          ▄▄▄     ▄   ▄▄▄      ▄   ▐▄▄   ▄            ▄▄▄      ▄▄▄▄  ▄▄▄           ▄▄▄
+#     ▄▒▀▀█▄▄▄   ▐███        ▄▀▀▀█▄▄   ▐▄■▀▀▀█▄▄  ▄▄▌   ▐█▀▀ ▓▄▄         ▄▀▀▀█▄▄    ▐███■▀▀██▄▄         ▀██▄▄
+#   ▄▄█▌  ▐█▀▀█ ▀▄██▄ ▄▄▄  ▄▄▌   ▐█▀▀  ██    ▀▀   █▓    ▓▓▌   ▀█▄▄     ▄▄▌   ▐█▀▀    ██▌   ▐██▌        ▄ ▐██▌
+#  ▐███  ▐▓▓█▀   ▀▓█▀▀▀▀   █▓    ▓▓▌  ▐█▓        ▀▀█▌  █▄█▌    ▐█▀▀    █▓    ▓▓▌     ▓█    ███       ▄▀▀▄███
+#  ▄  ▀██▄▄        ▓▓      ▐█▓   ▐▓█   ▐▐▓▌         ▀░▄▀▐██▌    ▓▓▌    ▐█▓   ▐▓█      ▓▓   ▐██▓     ▄▄▌  ▐██▓
+#  ▄▓▌  ▐██▓▌      ▐▓▓   ▄  ▀▀█▌  ▐▀▀   ░■██           ▄▄ ▓██▌  ▐▓█     ▀▀█▌  ▐▀█░▄▄▄ ▐▓▓   ▐██▓▌    █▓   ▐██▓▌
+#  ▓█▌  ▄████      ▐▐▓▌  ▐▌   ▀░▄▄▀      ▀▀▀▀       ▄█▀  ▐▓██▌  ▐▀█░▄▄▄   ▀░▄▄▀ ▀▀▀▀  ▐▐▓▌  ▐░█▓▓   ▐█▓   ▐░█▓▓
+# ▀█▄▄▄███▀       ░■█▓░▄▀                          █    ▓▓█░▌    ▀▀▀▀                ░■█▓   █░▀▀▓▄ ▀▀█▌   █░▀▀▓▄
+#  ▀▀▀░▀▀▀         ▀▀▀▀                             ▀▄▄▓▀▀░█                          ▀▀▀▀   ▀▀      ▀░▄▄▀ ▀▀
+#                                                     ▀▀▀▀
+# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
+# Author: spicybung
+# From: 2025-2027
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+#pragma once
+#include "src/shaders/ShaderText.h"
+namespace VcsShaderSources {
+inline constexpr char vcs_ps2_world_vert[]=R"shader(@REVCS_vcs_ps2_world_vert@)shader";
+inline constexpr char vcs_ps2_world_frag[]=R"shader(@REVCS_vcs_ps2_world_frag@)shader";
+inline constexpr char vcs_ps2_vehicle_vert[]=R"shader(@REVCS_vcs_ps2_vehicle_vert@)shader";
+inline constexpr char vcs_ps2_vehicle_frag[]=R"shader(@REVCS_vcs_ps2_vehicle_frag@)shader";
+inline constexpr char vcs_ps2_pedestrian_vert[]=R"shader(@REVCS_vcs_ps2_pedestrian_vert@)shader";
+inline constexpr char vcs_ps2_pedestrian_frag[]=R"shader(@REVCS_vcs_ps2_pedestrian_frag@)shader";
+inline constexpr char vcs_ps2_vegetation_vert[]=R"shader(@REVCS_vcs_ps2_vegetation_vert@)shader";
+inline constexpr char vcs_ps2_vegetation_frag[]=R"shader(@REVCS_vcs_ps2_vegetation_frag@)shader";
+inline constexpr char vcs_ps2_generic_vert[]=R"shader(@REVCS_vcs_ps2_generic_vert@)shader";
+inline constexpr char vcs_ps2_generic_frag[]=R"shader(@REVCS_vcs_ps2_generic_frag@)shader";
+inline constexpr char vcs_psp_world_vert[]=R"shader(@REVCS_vcs_psp_world_vert@)shader";
+inline constexpr char vcs_psp_world_frag[]=R"shader(@REVCS_vcs_psp_world_frag@)shader";
+inline constexpr char vcs_psp_vehicle_vert[]=R"shader(@REVCS_vcs_psp_vehicle_vert@)shader";
+inline constexpr char vcs_psp_vehicle_frag[]=R"shader(@REVCS_vcs_psp_vehicle_frag@)shader";
+inline constexpr char vcs_psp_pedestrian_vert[]=R"shader(@REVCS_vcs_psp_pedestrian_vert@)shader";
+inline constexpr char vcs_psp_pedestrian_frag[]=R"shader(@REVCS_vcs_psp_pedestrian_frag@)shader";
+inline constexpr char vcs_psp_vegetation_vert[]=R"shader(@REVCS_vcs_psp_vegetation_vert@)shader";
+inline constexpr char vcs_psp_vegetation_frag[]=R"shader(@REVCS_vcs_psp_vegetation_frag@)shader";
+inline constexpr char vcs_psp_generic_vert[]=R"shader(@REVCS_vcs_psp_generic_vert@)shader";
+inline constexpr char vcs_psp_generic_frag[]=R"shader(@REVCS_vcs_psp_generic_frag@)shader";
+inline const char* console_vert[2][5] = {
+    {vcs_ps2_world_vert, vcs_ps2_vehicle_vert, vcs_ps2_pedestrian_vert, vcs_ps2_vegetation_vert, vcs_ps2_generic_vert},
+    {vcs_psp_world_vert, vcs_psp_vehicle_vert, vcs_psp_pedestrian_vert, vcs_psp_vegetation_vert, vcs_psp_generic_vert},
+};
+inline const char* console_frag[2][5] = {
+    {vcs_ps2_world_frag, vcs_ps2_vehicle_frag, vcs_ps2_pedestrian_frag, vcs_ps2_vegetation_frag, vcs_ps2_generic_frag},
+    {vcs_psp_world_frag, vcs_psp_vehicle_frag, vcs_psp_pedestrian_frag, vcs_psp_vegetation_frag, vcs_psp_generic_frag},
+};
+
+inline constexpr char vcs_world_vertex[]=R"shader(@REVCS_VCS_WORLD_VERTEX@)shader";
+inline constexpr char vcs_world_fragment[]=R"shader(@REVCS_VCS_WORLD_FRAGMENT@)shader";
+inline constexpr char vcs_vehicle_vertex[]=R"shader(@REVCS_VCS_VEHICLE_VERTEX@)shader";
+inline constexpr char vcs_vehicle_fragment[]=R"shader(@REVCS_VCS_VEHICLE_FRAGMENT@)shader";
+inline constexpr char vcs_pedestrian_vertex[]=R"shader(@REVCS_VCS_PEDESTRIAN_VERTEX@)shader";
+inline constexpr char vcs_pedestrian_fragment[]=R"shader(@REVCS_VCS_PEDESTRIAN_FRAGMENT@)shader";
+inline constexpr char vcs_vegetation_vertex[]=R"shader(@REVCS_VCS_VEGETATION_VERTEX@)shader";
+inline constexpr char vcs_vegetation_fragment[]=R"shader(@REVCS_VCS_VEGETATION_FRAGMENT@)shader";
+inline constexpr char vcs_generic_vertex[]=R"shader(@REVCS_VCS_GENERIC_VERTEX@)shader";
+inline constexpr char vcs_generic_fragment[]=R"shader(@REVCS_VCS_GENERIC_FRAGMENT@)shader";
+inline constexpr char vcs_world_hlsl[]=R"shader(@REVCS_VCS_WORLD_HLSL@)shader";
+inline constexpr char vcs_vehicle_hlsl[]=R"shader(@REVCS_VCS_VEHICLE_HLSL@)shader";
+inline constexpr char vcs_pedestrian_hlsl[]=R"shader(@REVCS_VCS_PEDESTRIAN_HLSL@)shader";
+inline constexpr char vcs_vegetation_hlsl[]=R"shader(@REVCS_VCS_VEGETATION_HLSL@)shader";
+inline constexpr char vcs_generic_hlsl[]=R"shader(@REVCS_VCS_GENERIC_HLSL@)shader";
+}
+
+namespace VcsShaderSources {
+inline const char* aero_vertex=R"AERO(@REVCS_AERO_vert@)AERO";
+// CMake inserts the shared lamp code before this source is compiled.
+inline constexpr char aero_material[]=R"shader(@REVCS_AERO_MATERIAL@)shader";
+inline constexpr char aero_material_state[]=R"shader(@REVCS_AERO_MATERIAL_STATE@)shader";
+inline constexpr char aero_surface_pom[]=R"shader(@REVCS_AERO_SURFACE_POM@)shader";
+inline constexpr char aero_moon_shadow[]=R"shader(@REVCS_AERO_MOON_SHADOW@)shader";
+inline const std::string aero_fragment_storage=VcsShaderText({
+@REVCS_AERO_frag_LITERALS@
+});
+inline const char* const aero_fragment=aero_fragment_storage.c_str();
+}
+
+namespace VcsShaderSources {
+inline const char* neo_vertex=R"NEO(@REVCS_NEO_VERTEX@)NEO";
+inline const char* neo_world=R"NEO(@REVCS_NEO_WORLD@)NEO";
+inline const char* neo_vehicle=R"NEO(@REVCS_NEO_VEHICLE@)NEO";
+}
+
+namespace VcsShaderSources {
+inline const char* deferred_vertex=R"AERO(@REVCS_DEFERRED_vert@)AERO";
+inline const std::string deferred_fragment_storage=VcsShaderText({
+@REVCS_DEFERRED_frag_LITERALS@
+});
+inline const char* const deferred_fragment=deferred_fragment_storage.c_str();
+inline const char* aero_bloom_fragment=R"AERO(@REVCS_BLOOM_FRAGMENT@)AERO";
+}

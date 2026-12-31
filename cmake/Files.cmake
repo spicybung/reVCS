@@ -1,0 +1,86 @@
+set(GAME_FILES
+    src/animation/AnimManager.cpp
+    src/animation/AnimPose.cpp
+    src/animation/CutsceneMgr.cpp
+    src/animation/MobileAnim.cpp
+    src/animation/PlayerReactions.cpp
+    src/collision/PedCollision.cpp
+    src/control/Empire.cpp
+    src/control/EmpireBoard.cpp
+    src/control/EmpireCommands.cpp
+    src/control/EmpireEntities.cpp
+    src/control/MissionVehicle.cpp
+    src/control/Restart.cpp
+    src/control/RunningScript.cpp
+    src/control/Script.cpp
+    src/control/ScriptGame.cpp
+    src/control/ScriptHost.cpp
+    src/control/ScriptOperand.cpp
+    src/control/TheScripts.cpp
+    src/control/VehicleCommands.cpp
+    src/control/Wanted.cpp
+    src/control/WorldCommands.cpp
+    src/control/scm/ScriptFile.cpp
+    src/control/scm/ScriptTools.cpp
+    src/core/Camera.cpp
+    src/core/Game.cpp
+    src/core/GamePath.cpp
+    src/core/Rubbish.cpp
+    src/core/Sky.cpp
+    src/extras/debugmenu.cpp
+    src/extras/DebugDraw.cpp
+    src/extras/DebugGame.cpp
+    src/extras/DebugOptions.cpp
+    src/frontend/LoadingScreen.cpp
+    src/frontend/PcAssets.cpp
+    src/modelinfo/ModelInfo.cpp
+    src/peds/Ped.cpp
+    src/peds/PedMotionRuntime.cpp
+    src/peds/PlayerDamage.cpp
+    src/peds/PlayerMovement.cpp
+    src/peds/PlayerPed.cpp
+    src/renderer/DrawHud.cpp
+    src/renderer/GPSRoute.cpp
+    src/renderer/GrassGeometry.cpp
+    src/renderer/HDWorldTextures.cpp
+    src/renderer/HudPC.cpp
+    src/renderer/Renderer.cpp
+    src/renderer/TrunkGeometry.cpp
+    src/renderer/effects/BloodEffects.cpp
+    src/renderer/effects/ScreenDroplets.cpp
+    src/shaders/Shaders.cpp
+    src/streaming/Archive.cpp
+    src/streaming/CdStream.cpp
+    src/streaming/DtzArchive.cpp
+    src/streaming/NativeScenery.cpp
+    src/streaming/World.cpp
+    src/streaming/WorldBlock.cpp
+    src/text/Text.cpp
+    src/textures/Gim.cpp
+    src/textures/NativeTexture.cpp
+    src/textures/Texture.cpp
+    src/validation/DmaValidator.cpp
+    src/validation/PSPValidator.cpp
+    src/vehicles/Vehicle.cpp
+    src/weapons/BulletImpact.cpp
+    src/weapons/Weapon.cpp
+)
+
+set(WINDOWS_FILES
+    src/core/CommandLine.cpp
+    src/media/Media.cpp
+    src/platform/windows/SaveMenu.cpp
+    src/platform/windows/WicImage.cpp
+    src/platform/windows/WinGame.cpp
+    src/renderer/Antialiasing.cpp
+    src/renderer/GraphicsSynthesizer.cpp
+)
+
+set(LINUX_FILES
+    src/media/MoviePlayer.cpp
+    src/platform/linux/AudioManager.cpp
+    src/platform/linux/GameSession.cpp
+    src/platform/linux/LinuxGame.cpp
+    src/platform/linux/Renderer.cpp
+)
+
